@@ -1,0 +1,51 @@
+# Sample name used in output filenames.
+sample: sample_01
+
+# HiFi/long-read FASTQ files. Multiple files are passed to hifiasm together.
+long_reads:
+  - /absolute/path/to/sample_01.hifi.fastq.gz
+
+# Illumina paired-end reads used by POLCA.
+short_reads:
+  r1: /absolute/path/to/sample_01_R1.fastq.gz
+  r2: /absolute/path/to/sample_01_R2.fastq.gz
+
+# Output directory for hifiasm GFA, extracted FASTA, and log files.
+output_dir: /absolute/path/to/results/sample_01
+
+# Number of CPU threads passed to hifiasm.
+threads: 36
+
+# Estimate genome size from Illumina reads before hifiasm.
+genome_size_estimate:
+  k: 21
+  jellyfish_size: 1000000000
+
+# Purge_dups uses PacBio HiFi reads by default. Use map-pb for CLR reads.
+purge_dups:
+  minimap2_preset: map-hifi
+
+# Enable after providing a reference assembly for RagTag scaffolding.
+ragtag:
+  enabled: false
+  reference_fasta: null
+  minimap2_preset: asm20
+
+# Run QUAST, BUSCO, and Merqury after each assembly FASTA.
+qc:
+  enabled: false
+  busco_lineage: rodentia_odb12
+  busco_mode: genome
+  busco_sif: null
+  est_ref_size: 0
+  merqury:
+    k: 31
+    meryl_db: null
+
+# Set false only for CI syntax/DAG checks with placeholder input paths.
+validate_inputs: true
+
+# GALBA-like annotation stages can be enabled as they are implemented.
+annotation:
+  enabled: false
+  protein_fasta: null

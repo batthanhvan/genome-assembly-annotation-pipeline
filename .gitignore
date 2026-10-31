@@ -1,0 +1,26 @@
+# Snakemake state and logs
+.snakemake/
+
+# Workflow outputs and local run artifacts
+results/
+output/
+work/
+logs/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.conda/
+
+# Common temporary files
+*.tmp
+*.temp
+*.swp
+*~
+
+# OS and editor files
+.DS_Store
+.vscode/

@@ -1,0 +1,9 @@
+sample: ci_test
+long_reads:
+  - tests/data/long.fastq
+short_reads:
+  r1: tests/data/short_R1.fastq
+  r2: tests/data/short_R2.fastq
+output_dir: tests/results
+threads: 1
+validate_inputs: true

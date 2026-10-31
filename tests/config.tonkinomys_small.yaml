@@ -1,0 +1,26 @@
+sample: tonkinomys_small
+long_reads:
+  - tests/data/tonkinomys_small/pacbio_100.fastq.gz
+short_reads:
+  r1: tests/data/tonkinomys_small/illumina_R1_100.fastq.gz
+  r2: tests/data/tonkinomys_small/illumina_R2_100.fastq.gz
+output_dir: tests/results/tonkinomys_small
+threads: 16
+validate_inputs: true
+genome_size_estimate:
+  k: 21
+  jellyfish_size: 1000000
+purge_dups:
+  minimap2_preset: map-hifi
+ragtag:
+  enabled: true
+  reference_fasta: tests/data/tonkinomys_small/ragtag_reference_100kb.fa
+  minimap2_preset: asm20
+qc:
+  enabled: true
+  busco_lineage: rodentia_odb12
+  busco_mode: genome
+  busco_sif: /media/btv/genome/singularity/busco/busco-6.0.0.sif
+  merqury:
+    k: 31
+    meryl_db: null

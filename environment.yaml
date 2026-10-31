@@ -1,0 +1,19 @@
+name: genome-assembly-snakemake
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - snakemake-minimal
+  - hifiasm
+  - fastqc
+  - nanoplot
+  - jellyfish
+  - genomescope
+  - masurca
+  - minimap2
+  - purge_dups
+  - ragtag
+  - quast
+  - busco
+  - merqury
+  - meryl
