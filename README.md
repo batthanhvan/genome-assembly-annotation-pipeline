@@ -101,3 +101,31 @@ snakemake --configfile tests/config.tonkinomys_small.yaml \
 
 The `all` rule requires raw-read QC, genome-size estimation, the purged
 assembly, optional RagTag output, and enabled assembly QC outputs.
+
+## SLURM profile
+
+Run the workflow on SLURM with:
+
+```bash
+snakemake --profile profiles/slurm \
+  --configfile config.local.yaml
+```
+
+Edit [profiles/slurm/config.yaml](profiles/slurm/config.yaml) for the
+cluster's account, partition, job limit, memory, and runtime defaults.
+The profile requires Snakemake's SLURM executor plugin.
+
+## Container
+
+The container follows the repository's `environment.yaml` and installs the
+same assembly tools in a reproducible micromamba environment:
+
+```bash
+bash dockerfiles/build_assembly-tools.sh
+```
+
+Build without pushing:
+
+```bash
+PUSH=0 bash dockerfiles/build_assembly-tools.sh
+```

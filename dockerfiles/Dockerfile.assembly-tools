@@ -1,0 +1,19 @@
+# Genome assembly tools container.
+# Build from the repository root:
+#   docker build -f dockerfiles/Dockerfile.assembly-tools \
+#       -t genome-assembly-tools:latest .
+
+FROM mambaorg/micromamba:1.5.8
+
+COPY --chown=$MAMBA_USER:$MAMBA_USER environment.yaml /tmp/environment.yaml
+
+RUN micromamba create --yes \
+        --name genome-assembly \
+        --file /tmp/environment.yaml \
+    && micromamba clean --all --yes \
+    && rm -f /tmp/environment.yaml
+
+ENV PATH=/opt/conda/envs/genome-assembly/bin:$PATH
+
+WORKDIR /workspace
+ENTRYPOINT ["snakemake"]

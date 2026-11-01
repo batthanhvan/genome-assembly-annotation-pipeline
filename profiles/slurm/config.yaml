@@ -1,0 +1,15 @@
+# Snakemake 8+ SLURM profile.
+# Adjust account/partition and resource defaults for the local cluster.
+executor: slurm
+jobs: 50
+latency-wait: 60
+restart-times: 2
+rerun-incomplete: true
+printshellcmds: true
+
+default-resources:
+  slurm_account: null
+  slurm_partition: null
+  mem_mb: 8000
+  runtime: 120
+  tmpdir: /tmp
