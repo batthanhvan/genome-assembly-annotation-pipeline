@@ -76,7 +76,65 @@ The `quast`, `busco`, and `merqury` outputs and their completion markers are
 created together under the directory of the corresponding assembly input.
 
 
-## Running
+## Usage
+
+Copy the example configuration and edit the input paths, sample name, and
+output directory:
+
+```bash
+cp config.yaml.example config.local.yaml
+```
+
+### Conda/Mamba
+
+Create the environment:
+
+```bash
+mamba env create -n genome-assembly -f environment.yaml
+```
+
+Run the complete workflow locally. `run.sh` uses 16 cores by default and
+executes one Snakemake job at a time:
+
+```bash
+CORES=16 bash run.sh config.local.yaml
+```
+
+Use a dry-run to inspect the planned jobs:
+
+```bash
+CORES=16 bash run.sh config.local.yaml --dry-run --printshellcmds
+```
+
+### Docker
+
+Build the image:
+
+```bash
+bash dockerfiles/build_assembly-tools.sh
+```
+
+Run the workflow with the image:
+
+```bash
+docker run --rm \
+  -v "$PWD:/workspace" \
+  -w /workspace \
+  genome-assembly-tools:latest \
+  --configfile config.local.yaml \
+  --cores 16 \
+  --jobs 1 \
+  --printshellcmds
+```
+
+For Docker, make sure `output_dir` is writable by the container user:
+
+```bash
+mkdir -p output_dir
+chmod -R ugo+rwX output_dir
+```
+
+### Dry-run and small test
 
 Validate the workflow without executing tools:
 
@@ -128,4 +186,25 @@ Build without pushing:
 
 ```bash
 PUSH=0 bash dockerfiles/build_assembly-tools.sh
+```
+
+Run with the SIF when available, or fall back to the Conda/Mamba
+environment:
+
+```bash
+bash run.sh config.local.yaml
+```
+
+For the local test:
+
+```bash
+CORES=16 bash run.sh tests/config.tonkinomys_small.yaml
+```
+
+The script uses `genome-assembly-tools.sif` by default. Override it with
+`SIF=/path/to/image.sif`. If no image is found, it uses the
+`genome-assembly` environment; create that environment with:
+
+```bash
+mamba env create -n genome-assembly -f environment.yaml
 ```

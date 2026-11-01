@@ -66,7 +66,7 @@ rule genomescope:
         """
         mkdir -p {LOG_DIR:q}
         mkdir -p {params.output_dir:q}
-        genomescope.R -i {input.histo:q} -o {params.output_dir:q} \
+        genomescope2 -i {input.histo:q} -o {params.output_dir:q} \
             -k {params.k} > {log:q} 2>&1
         touch {output.done:q}
         """

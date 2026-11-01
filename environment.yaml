@@ -3,12 +3,12 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - snakemake-minimal
+  - python=3.12
   - hifiasm
   - fastqc
   - nanoplot
   - jellyfish
-  - genomescope
+  - genomescope2
   - masurca
   - minimap2
   - purge_dups
@@ -17,3 +17,6 @@ dependencies:
   - busco
   - merqury
   - meryl
+  - pip
+  - pip:
+      - snakemake
