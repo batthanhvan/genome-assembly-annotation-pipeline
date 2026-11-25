@@ -1,0 +1,45 @@
+sample: tonkinomys_small
+long_reads:
+  - tests/data/SRR10971019.fastq
+short_reads:
+  r1: tests/data/SRR1770413_1.fastq
+  r2: tests/data/SRR1770413_2.fastq
+output_dir: tests/results/e_coli
+threads: 16
+validate_inputs: true
+# genome_size_estimate:
+#   k: 21
+#   jellyfish_size: 1000000
+purge_dups:
+  minimap2_preset: map-hifi
+ragtag:
+  enabled: true
+  reference_fasta: tests/data/ncbi_dataset/data/GCF_000005845.2/GCF_000005845.2_ASM584v2_genomic.fna
+  minimap2_preset: asm5
+qc:
+  enabled: true
+  busco_lineage: /media/btv/genome/singularity/busco/busco_db/lineages/enterobacterales_odb10
+  busco_mode: genome
+  busco_sif: /media/btv/genome/singularity/busco/busco-6.0.0.sif
+  # merqury:
+  #   k: 31
+  #   meryl_db: null
+
+# Enable annotation after supplying its required inputs for this test.
+annotation:
+  enabled: false
+  repeat_library: null
+  protein_fasta: null
+  galba_sif: null
+  augustus_config: null
+  functional:
+    enabled: false
+    nr_db: /media/btv/genome/nr
+    swissprot_db: null
+    eggnog_db: null
+    kofam_config: null
+    evalue: 1e-5
+
+# Set false only for DAG/syntax checks with placeholder input paths.
+validate_inputs: true
+

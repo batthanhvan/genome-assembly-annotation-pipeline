@@ -16,6 +16,8 @@ rule ragtag:
         preset=config.get("ragtag", {}).get("minimap2_preset", "asm20"),
     log:
         str(LOG_DIR / f"{SAMPLE}.ragtag.log")
+    conda:
+        "../../envs/assembly.yaml"
     shell:
         """
         mkdir -p {LOG_DIR:q}

@@ -7,9 +7,9 @@ short_reads:
 output_dir: tests/results/tonkinomys_small
 threads: 16
 validate_inputs: true
-genome_size_estimate:
-  k: 21
-  jellyfish_size: 1000000
+# genome_size_estimate:
+#   k: 21
+#   jellyfish_size: 1000000
 purge_dups:
   minimap2_preset: map-hifi
 ragtag:
@@ -21,6 +21,25 @@ qc:
   busco_lineage: rodentia_odb12
   busco_mode: genome
   busco_sif: /media/btv/genome/singularity/busco/busco-6.0.0.sif
-  merqury:
-    k: 31
-    meryl_db: null
+  # merqury:
+  #   k: 31
+  #   meryl_db: null
+
+# Enable annotation after supplying its required inputs for this test.
+annotation:
+  enabled: false
+  repeat_library: null
+  protein_fasta: null
+  galba_sif: null
+  augustus_config: null
+  functional:
+    enabled: false
+    nr_db: /media/btv/genome/nr
+    swissprot_db: null
+    eggnog_db: null
+    kofam_config: null
+    evalue: 1e-5
+
+# Set false only for DAG/syntax checks with placeholder input paths.
+validate_inputs: true
+

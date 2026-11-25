@@ -1,13 +1,14 @@
-"""Assembly and contig extraction rules."""
+"""Genome assembly rule."""
 
 
 rule hifiasm:
-    """Assemble long reads into primary contigs in GFA format."""
+    """Assemble long reads into primary contigs in GFA and FASTA formats."""
 
     input:
         reads=LONG_READS
     output:
-        gfa=GFA
+        gfa=GFA,
+        fasta=CONTIGS_FASTA,
     threads:
         THREADS
     params:
@@ -15,6 +16,8 @@ rule hifiasm:
         output_dir=str(HIFIASM_OUTPUT_DIR),
     log:
         str(LOG_DIR / f"{SAMPLE}.hifiasm.log")
+    conda:
+        "../../envs/assembly.yaml"
     shell:
         """
         mkdir -p {LOG_DIR:q}
@@ -22,25 +25,7 @@ rule hifiasm:
         hifiasm -o {params.prefix:q} -t {threads} {input.reads:q} \
             > {log:q} 2>&1
         test -s {output.gfa:q}
-        """
-
-
-rule extract_contigs:
-    """Extract primary contig sequences from hifiasm GFA."""
-
-    input:
-        gfa=rules.hifiasm.output.gfa
-    output:
-        fasta=CONTIGS_FASTA
-    params:
-        output_dir=str(EXTRACT_CONTIGS_OUTPUT_DIR),
-    log:
-        str(LOG_DIR / f"{SAMPLE}.extract_contigs.log")
-    shell:
-        """
-        mkdir -p {LOG_DIR:q}
-        mkdir -p {params.output_dir:q}
-        awk '/^S/{{print ">"$2; print $3}}' {input.gfa:q} \
-            > {output.fasta:q} 2> {log:q}
+        awk '$1 == "S" {{print ">"$2; print $3}}' {output.gfa:q} \
+            > {output.fasta:q} 2>> {log:q}
         test -s {output.fasta:q}
         """

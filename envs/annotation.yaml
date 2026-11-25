@@ -1,0 +1,12 @@
+name: annotation
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.10
+  - repeatmodeler
+  - repeatmasker
+  - eggnog-mapper
+  - kofamscan
+  - diamond

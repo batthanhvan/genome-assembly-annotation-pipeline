@@ -3,4 +3,4 @@
   --cores 16 \
   --dry-run \
   --printshellcmds \
-  &> commands.txt
+  &> commands.dryrun

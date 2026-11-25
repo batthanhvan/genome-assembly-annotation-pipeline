@@ -56,7 +56,7 @@ rule genomescope:
     input:
         histo=rules.jellyfish_histo.output.histo
     output:
-        done=GENOME_SIZE_DONE
+        summary=GENOMESCOPE_SUMMARY
     params:
         output_dir=str(GENOMESCOPE_OUTPUT_DIR),
         k=GENOME_SIZE_K,
@@ -68,5 +68,5 @@ rule genomescope:
         mkdir -p {params.output_dir:q}
         genomescope2 -i {input.histo:q} -o {params.output_dir:q} \
             -k {params.k} > {log:q} 2>&1
-        touch {output.done:q}
+        test -s {output.summary:q}
         """

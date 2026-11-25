@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Snakemake 9 invokes conda directly. Let Mamba manage packages and keep Conda for activation.
+set -euo pipefail
+
+if [ "${1:-}" = "env" ] && [ "${2:-}" = "create" ]; then
+    shift 2
+elif [ "${1:-}" = "create" ]; then
+    shift
+elif [ "${1:-}" = "clean" ]; then
+    exec "$SNAKEMAKE_MAMBA_EXE" "$@"
+else
+    exec "$SNAKEMAKE_CONDA_EXE" "$@"
+fi
+
+args=(--yes)
+for arg in "$@"; do
+    # Mamba has no Conda default-packages option.
+    if [ "$arg" != "--no-default-packages" ] && [ "$arg" != "--yes" ]; then
+        args+=("$arg")
+    fi
+done
+exec "$SNAKEMAKE_MAMBA_EXE" create "${args[@]}"

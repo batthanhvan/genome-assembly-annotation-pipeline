@@ -14,11 +14,13 @@ rule raw_fastqc:
         output_dir=str(RAW_FASTQC_OUTPUT_DIR),
     log:
         str(LOG_DIR / f"{SAMPLE}.fastqc.log")
+    conda:
+        "../../envs/qc.yaml"
     shell:
         """
         mkdir -p {LOG_DIR:q}
         mkdir -p {params.output_dir:q}
-        fastqc -t {threads} {input.reads:q} -o {params.output_dir:q} \
+        fastqc -t {threads} --outdir {params.output_dir:q} {input.reads:q} \
             > {log:q} 2>&1
         for report in {output.reports:q}; do
             test -s "$report"
@@ -32,13 +34,15 @@ rule raw_nanoplot:
     input:
         reads=LONG_READS
     output:
-        done=RAW_NANOPLOT_DONE
+        stats=RAW_NANOPLOT_STATS
     threads:
         THREADS
     params:
         output_dir=str(RAW_NANOPLOT_OUTPUT_DIR),
     log:
         str(LOG_DIR / f"{SAMPLE}.nanoplot.log")
+    conda:
+        "../../envs/qc.yaml"
     shell:
         """
         mkdir -p {LOG_DIR:q}
@@ -47,6 +51,5 @@ rule raw_nanoplot:
             -t {threads} --plots kde dot --legacy hex --format pdf png \
             --loglength --percentqual --N50 --dpi 300 \
             > {log:q} 2>&1
-        test -s {params.output_dir:q}/NanoStats.txt
-        touch {output.done:q}
+        test -s {output.stats:q}
         """

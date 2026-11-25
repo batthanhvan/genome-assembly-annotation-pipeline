@@ -1,0 +1,12 @@
+name: assembly
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.10
+  - hifiasm
+  - masurca
+  - minimap2
+  - purge_dups
+  - ragtag

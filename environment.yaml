@@ -1,22 +1,10 @@
-name: genome-assembly-snakemake
+name: snakemake-core
 channels:
   - conda-forge
   - bioconda
+  - nodefaults
 dependencies:
-  - python=3.12
-  - hifiasm
-  - fastqc
-  - nanoplot
-  - jellyfish
-  - genomescope2
-  - masurca
-  - minimap2
-  - purge_dups
-  - ragtag
-  - quast
-  - busco
-  - merqury
-  - meryl
-  - pip
-  - pip:
-      - snakemake
+  - snakemake
+  - python=3.10
+  - pandas
+  - seaborn

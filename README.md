@@ -7,8 +7,11 @@ optionally scaffolds the purged assembly with RagTag.
 It also provides:
 
 - FastQC for Illumina reads and NanoPlot for long reads.
-- Jellyfish/GenomeScope genome-size estimation.
-- QUAST, BUSCO, and Merqury quality control.
+- QUAST and BUSCO quality control.
+- Optional RepeatMasker soft- and hard-masking for purged and RagTag
+  scaffolded assemblies.
+
+Jellyfish, GenomeScope, Meryl, and Merqury are temporarily disabled.
 
 ## Configuration
 
@@ -28,6 +31,65 @@ The required inputs are:
 Set `validate_inputs: false` only for DAG or syntax checks with placeholder
 paths. Keep it enabled for real runs.
 
+To enable the initial annotation masking stages, provide a RepeatModeler
+library (or another RepeatMasker-compatible library):
+
+```yaml
+annotation:
+  enabled: true
+  repeat_library: /absolute/path/to/sample-families.fa
+```
+
+The purged assembly is always processed. The RagTag scaffolded assembly is
+also processed when `ragtag.enabled` is true. Each input produces independent
+soft-masked and hard-masked FASTA files under `output_dir/annotation/`.
+
+GALBA uses the soft-masked FASTA and protein sequence evidence:
+
+```yaml
+annotation:
+  enabled: true
+  repeat_library: /absolute/path/to/sample-families.fa
+  protein_fasta: /absolute/path/to/proteins.fa
+  galba_sif: /absolute/path/to/galba.sif
+  augustus_config: /absolute/path/to/augustus_config
+```
+
+GALBA writes `galba.gff3` and `<sample>.<assembly>.proteins.faa` under
+`output_dir/annotation/<assembly>/galba/`.
+
+### Functional annotation
+
+Set `annotation.functional.enabled` to `true` to annotate the GALBA protein
+sequences with four independent databases:
+
+- **NR** and **SwissProt**: DIAMOND `blastp` searches; provide `.dmnd`
+  database paths.
+- **EggNOG**: EggNOG-mapper orthology and functional assignment; provide the
+  EggNOG-mapper `data/` directory downloaded with
+  `download_eggnog_data.py`.
+- **Kofam**: KEGG Orthology assignment with KofamScan; provide its
+  `config.yml`, whose `profile` and `ko_list` entries point to the downloaded
+  Kofam files.
+
+Example:
+
+```yaml
+annotation:
+  functional:
+    enabled: true
+    nr_db: /absolute/path/to/nr.dmnd
+    swissprot_db: /absolute/path/to/swissprot.dmnd
+    eggnog_db: /absolute/path/to/eggnog_data
+    kofam_config: /absolute/path/to/kofam/config.yml
+    evalue: 1e-5
+```
+
+Results are written under `output_dir/annotation/<assembly>/functional/`:
+`diamond.nr.tsv`, `diamond.swissprot.tsv`, `eggnog.emapper.annotations`,
+and `kofam.detail.tsv`. The TSV outputs preserve the tabular formats needed
+for downstream gene-function summaries.
+
 ## Output layout
 
 Each processing step writes to a directory derived from its input directory:
@@ -35,31 +97,23 @@ Each processing step writes to a directory derived from its input directory:
 ```text
 output_dir/
 ├── logs/
-├── assembly/
-│   ├── fastqc/
-│   ├── nanoplot/
-│   ├── jellyfish/
-│   │   └── genomescope/
-│   ├── hifiasm/
-│   │   ├── <sample>.bp.p_ctg.gfa
-│   │   ├── <sample>.bp.p_ctg.fa
-│   │   ├── quast/quast.done
-│   │   ├── busco/busco.done
-│   │   ├── merqury/merqury.done
-│   │   └── polca/
-│   │       ├── quast/quast.done
-│   │       ├── busco/busco.done
-│   │       ├── merqury/merqury.done
-│   │       └── purge_dups/
-│   │           ├── quast/quast.done
-│   │           ├── busco/busco.done
-│   │           ├── merqury/merqury.done
-│   │           └── ragtag/
-│   │               ├── quast/quast.done
-│   │               ├── busco/busco.done
-│   │               └── merqury/merqury.done
-│   └── merqury/
-│       └── meryl/
+└── assembly/
+    ├── fastqc/
+    ├── nanoplot/NanoStats.txt
+    └── hifiasm/
+        ├── <sample>.bp.p_ctg.gfa
+        ├── <sample>.bp.p_ctg.fa
+        ├── quast/report.html
+        ├── busco/<sample>_hifiasm/run_<lineage>/short_summary.txt
+        └── polca/
+            ├── quast/report.html
+            ├── busco/<sample>_polca/run_<lineage>/short_summary.txt
+            └── purge_dups/
+                ├── quast/report.html
+                ├── busco/<sample>_purge_dups/run_<lineage>/short_summary.txt
+                └── ragtag/
+                    ├── quast/report.html
+                    └── busco/<sample>_ragtag/run_<lineage>/short_summary.txt
 ```
 
 The main assembly files are placed as follows:
@@ -72,25 +126,49 @@ assembly/hifiasm/polca/purge_dups/<sample>.bp.p_ctg.polca.purged.fa
 assembly/hifiasm/polca/purge_dups/ragtag/ragtag.scaffold.fasta
 ```
 
-The `quast`, `busco`, and `merqury` outputs and their completion markers are
-created together under the directory of the corresponding assembly input.
+QUAST and BUSCO write their reports next to the corresponding assembly input.
+Their logs mirror the assembly subdirectories under `output_dir/logs/`.
 
 
 ## Usage
 
-Copy the example configuration and edit the input paths, sample name, and
-output directory:
+### Mamba
+
+With Mamba and Conda available from Miniforge, install `snakemake-core`
+and all rule environments in one command.
+
+```bash
+bash run.sh --setup-envs
+```
+
+This setup needs no sample configuration or input data. Mamba installs the
+packages. Snakemake uses Conda to locate and activate the rule environments.
+The cache is under `${XDG_CACHE_HOME:-$HOME/.cache}/snakemake/genome-assembly`.
+Set `SNAKEMAKE_CONDA_PREFIX` to use a different location on a Linux filesystem.
+Pass an existing configuration to `--setup-envs` to install only the
+environments it uses.
+
+After a failed installation, clean up incomplete rule environments and retry.
+
+```bash
+bash run.sh --clean-envs && bash run.sh --setup-envs
+```
+
+Completed environments and the shared Mamba package cache are preserved.
+Use the same `SNAKEMAKE_CONDA_PREFIX` for cleanup and installation if you
+set a custom cache path. Wait for other workflows using that cache to finish.
+
+Snakemake uses [assembly](envs/assembly.yaml) for assembly, polishing,
+duplicate removal, and scaffolding. [qc](envs/qc.yaml) supplies FastQC,
+NanoPlot, QUAST, and BUSCO. When `qc.busco_sif` is set, the BUSCO rule uses
+that image. [annotation](envs/annotation.yaml) supplies repeat masking and
+functional annotation tools. GALBA uses the configured SIF.
+
+Before running the workflow, copy the example configuration and edit the
+input paths, sample name, and output directory.
 
 ```bash
 cp config.yaml.example config.local.yaml
-```
-
-### Conda/Mamba
-
-Create the environment:
-
-```bash
-mamba env create -n genome-assembly -f environment.yaml
 ```
 
 Run the complete workflow locally. `run.sh` uses 16 cores by default and
@@ -139,33 +217,31 @@ chmod -R ugo+rwX output_dir
 Validate the workflow without executing tools:
 
 ```bash
-snakemake --configfile config.local.yaml \
-  --cores 1 --dry-run --printshellcmds
+CORES=1 bash run.sh config.local.yaml --dry-run
 ```
 
 Run the workflow:
 
 ```bash
-snakemake --configfile config.local.yaml \
-  --cores 36 --printshellcmds
+CORES=36 bash run.sh config.local.yaml
 ```
 
 For the small repository test:
 
 ```bash
-snakemake --configfile tests/config.tonkinomys_small.yaml \
-  --cores 1 --dry-run --printshellcmds
+CORES=1 bash run.sh tests/config.tonkinomys_small.yaml --dry-run
 ```
 
-The `all` rule requires raw-read QC, genome-size estimation, the purged
-assembly, optional RagTag output, and enabled assembly QC outputs.
+The `all` rule requires raw-read QC, the purged assembly, optional RagTag
+output, and enabled assembly QC outputs.
 
 ## SLURM profile
 
 Run the workflow on SLURM with:
 
 ```bash
-snakemake --profile profiles/slurm \
+SNAKEMAKE_CONDA_PREFIX="${SNAKEMAKE_CONDA_PREFIX:-${XDG_CACHE_HOME:-$HOME/.cache}/snakemake/genome-assembly}" \
+  snakemake --sdm conda --profile profiles/slurm \
   --configfile config.local.yaml
 ```
 
@@ -175,8 +251,8 @@ The profile requires Snakemake's SLURM executor plugin.
 
 ## Container
 
-The container follows the repository's `environment.yaml` and installs the
-same assembly tools in a reproducible micromamba environment:
+The container packages the dependencies from `environment.yaml` and the
+three rule-environment files together in its micromamba environment:
 
 ```bash
 bash dockerfiles/build_assembly-tools.sh
@@ -188,8 +264,7 @@ Build without pushing:
 PUSH=0 bash dockerfiles/build_assembly-tools.sh
 ```
 
-Run with the SIF when available, or fall back to the Conda/Mamba
-environment:
+Run with the SIF when available, or use the local Mamba installation:
 
 ```bash
 bash run.sh config.local.yaml
@@ -202,9 +277,5 @@ CORES=16 bash run.sh tests/config.tonkinomys_small.yaml
 ```
 
 The script uses `genome-assembly-tools.sif` by default. Override it with
-`SIF=/path/to/image.sif`. If no image is found, it uses the
-`genome-assembly` environment; create that environment with:
-
-```bash
-mamba env create -n genome-assembly -f environment.yaml
-```
+`SIF=/path/to/image.sif`. If no image is found, it starts Snakemake in
+`snakemake-core` with per-rule Conda deployment enabled.

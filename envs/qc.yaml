@@ -1,0 +1,12 @@
+name: qc
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.10
+  - fastqc
+  - nanoplot
+  - quast
+  - setuptools  # Provides distutils for QUAST on Python 3.12+.
+  - busco
