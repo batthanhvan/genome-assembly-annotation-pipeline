@@ -21,11 +21,13 @@ rule annotation_galba:
             (ANNOTATION_ROOT / wildcards.assembly / "galba").resolve()
         ),
         species=lambda wildcards: f"{SAMPLE}_{wildcards.assembly}",
+        optimize_arg="--skipOptimize" if ANNOTATION_CONFIG.get("skip_optimize", False) else "",
         galba_sif=ANNOTATION_GALBA_SIF,
+        input_dirs=lambda wildcards, input: sorted({str(Path(path).resolve().parent) for path in input}),
         augustus_bind=lambda wildcards: (
-            f"-B {ANNOTATION_AUGUSTUS_CONFIG}:/augustus_config"
+            ["-B", f"{Path(ANNOTATION_AUGUSTUS_CONFIG).resolve()}:/augustus_config"]
             if ANNOTATION_AUGUSTUS_CONFIG
-            else ""
+            else []
         ),
         augustus_arg=lambda wildcards: (
             "--AUGUSTUS_CONFIG_PATH=/augustus_config"
@@ -38,16 +40,18 @@ rule annotation_galba:
         """
         set -euo pipefail
         mkdir -p {LOG_DIR:q} {params.working_dir:q}
-        singularity exec \
+        binds=()
+        for directory in {params.input_dirs:q}; do binds+=(-B "$directory"); done
+        singularity exec "${{binds[@]}}" \
             -B {params.working_dir:q}:{params.working_dir:q} \
-            {params.augustus_bind} \
+            {params.augustus_bind:q} \
             {params.galba_sif:q} galba.pl \
             --genome={input.genome:q} \
             --prot_seq={input.protein:q} \
             --species={params.species:q} \
             --workingdir={params.working_dir:q} \
             --threads {threads} \
-            --gff3 \
+            {params.optimize_arg} --gff3 \
             {params.augustus_arg} \
             > {log:q} 2>&1
         test -s {output.gff3:q}

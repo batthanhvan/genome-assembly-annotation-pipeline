@@ -202,6 +202,7 @@ ANNOTATION_FUNCTIONAL_CONFIG = ANNOTATION_CONFIG.get("functional", {})
 ANNOTATION_FUNCTIONAL_ENABLED = bool(
     ANNOTATION_FUNCTIONAL_CONFIG.get("enabled", False)
 )
+ANNOTATION_NR_ENABLED = ANNOTATION_FUNCTIONAL_CONFIG.get("diamond_nr_enabled", True)
 ANNOTATION_NR_DB = (
     str(Path(ANNOTATION_FUNCTIONAL_CONFIG["nr_db"]).expanduser())
     if ANNOTATION_FUNCTIONAL_CONFIG.get("nr_db")
@@ -238,12 +239,14 @@ if ANNOTATION_FUNCTIONAL_ENABLED and not ANNOTATION_ENABLED:
     raise ValueError(
         "'annotation.enabled' must be true when annotation.functional.enabled is true"
     )
-for name, value in (
-    ("nr_db", ANNOTATION_NR_DB),
-    ("swissprot_db", ANNOTATION_SWISSPROT_DB),
-    ("eggnog_db", ANNOTATION_EGGNOG_DB),
-    ("kofam_config", ANNOTATION_KOFAM_CONFIG),
-):
+functional_databases = {
+    "swissprot_db": ANNOTATION_SWISSPROT_DB,
+    "eggnog_db": ANNOTATION_EGGNOG_DB,
+    "kofam_config": ANNOTATION_KOFAM_CONFIG,
+}
+if ANNOTATION_NR_ENABLED:
+    functional_databases["nr_db"] = ANNOTATION_NR_DB
+for name, value in functional_databases.items():
     if ANNOTATION_FUNCTIONAL_ENABLED and not value:
         raise ValueError(
             f"'annotation.functional.{name}' is required when "
@@ -280,12 +283,7 @@ if (
     raise ValueError(
         f"Augustus config directory not found: {ANNOTATION_AUGUSTUS_CONFIG}"
     )
-for name, value in (
-    ("nr_db", ANNOTATION_NR_DB),
-    ("swissprot_db", ANNOTATION_SWISSPROT_DB),
-    ("eggnog_db", ANNOTATION_EGGNOG_DB),
-    ("kofam_config", ANNOTATION_KOFAM_CONFIG),
-):
+for name, value in functional_databases.items():
     if (
         validate_inputs
         and ANNOTATION_FUNCTIONAL_ENABLED
@@ -300,7 +298,7 @@ if RAGTAG_ENABLED:
 ANNOTATION_MASKED_FASTAS = [
     ANNOTATION_ROOT / assembly / f"{SAMPLE}.{assembly}.{mask}masked.fa"
     for assembly in ANNOTATION_ASSEMBLIES
-    for mask in ("soft", "hard")
+    for mask in (("soft", "hard") if ANNOTATION_CONFIG.get("hardmask_enabled", True) else ("soft",))
 ]
 ANNOTATION_GALBA_GFF3 = ANNOTATION_ROOT / "{assembly}" / "galba" / "galba.gff3"
 ANNOTATION_GALBA_PROTEIN = (
@@ -314,7 +312,7 @@ ANNOTATION_FUNCTIONAL_OUTPUTS = [
     ANNOTATION_ROOT / assembly / "functional" / filename
     for assembly in ANNOTATION_ASSEMBLIES
     for filename in (
-        "diamond.nr.tsv",
+        *(["diamond.nr.tsv"] if ANNOTATION_NR_ENABLED else []),
         "diamond.swissprot.tsv",
         "eggnog.emapper.annotations",
         "kofam.detail.tsv",

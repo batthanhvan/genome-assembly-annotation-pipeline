@@ -5,8 +5,7 @@ sample: sample_01
 long_reads:
   - /absolute/path/to/sample_01.hifi.fastq.gz
 
-# Illumina paired-end reads used by FastQC, genome-size estimation, POLCA,
-# and Merqury.
+# Illumina paired-end reads used by FastQC and POLCA.
 short_reads:
   r1: /absolute/path/to/sample_01_R1.fastq.gz
   r2: /absolute/path/to/sample_01_R2.fastq.gz
@@ -15,9 +14,9 @@ short_reads:
 output_dir: /absolute/path/to/results/sample_01
 threads: 36
 
-genome_size_estimate:
-  k: 21
-  jellyfish_size: 1000000000
+# genome_size_estimate:
+#   k: 21
+#   jellyfish_size: 1000000000
 
 purge_dups:
   minimap2_preset: map-hifi
@@ -33,9 +32,25 @@ qc:
   busco_mode: genome
   busco_sif: null
   est_ref_size: 0
-  merqury:
-    k: 31
-    meryl_db: null
+  # merqury:
+  #   k: 31
+  #   meryl_db: null
+
+annotation:
+  enabled: false
+  hardmask_enabled: false
+  repeat_library: null
+  protein_fasta: null
+  galba_sif: null
+  augustus_config: null
+  functional:
+    enabled: false
+    diamond_nr_enabled: false
+    nr_db: null
+    swissprot_db: null
+    eggnog_db: null
+    kofam_config: null
+    evalue: 1e-5
 
 # Set false only for DAG/syntax checks with placeholder input paths.
 validate_inputs: true

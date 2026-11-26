@@ -16,10 +16,10 @@ output_dir: /absolute/path/to/results/sample_01
 # Number of CPU threads passed to hifiasm.
 threads: 36
 
-# Estimate genome size from Illumina reads before hifiasm.
-genome_size_estimate:
-  k: 21
-  jellyfish_size: 1000000000
+# Genome-size estimation with Jellyfish and GenomeScope is disabled.
+# genome_size_estimate:
+#   k: 21
+#   jellyfish_size: 1000000000
 
 # Purge_dups uses PacBio HiFi reads by default. Use map-pb for CLR reads.
 purge_dups:
@@ -31,21 +31,33 @@ ragtag:
   reference_fasta: null
   minimap2_preset: asm20
 
-# Run QUAST, BUSCO, and Merqury after each assembly FASTA.
+# Run QUAST and BUSCO after each assembly FASTA.
 qc:
   enabled: false
   busco_lineage: rodentia_odb12
   busco_mode: genome
   busco_sif: null
   est_ref_size: 0
-  merqury:
-    k: 31
-    meryl_db: null
+  # merqury:
+  #   k: 31
+  #   meryl_db: null
 
 # Set false only for CI syntax/DAG checks with placeholder input paths.
 validate_inputs: true
 
-# GALBA-like annotation stages can be enabled as they are implemented.
+# RepeatMasker stages use a RepeatModeler or other compatible repeat library.
 annotation:
   enabled: false
+  hardmask_enabled: false
+  repeat_library: null
   protein_fasta: null
+  galba_sif: null
+  augustus_config: null
+  functional:
+    enabled: false
+    diamond_nr_enabled: false
+    nr_db: null
+    swissprot_db: null
+    eggnog_db: null
+    kofam_config: null
+    evalue: 1e-5

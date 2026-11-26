@@ -127,7 +127,9 @@ rule annotation_kofam:
         """
         set -euo pipefail
         mkdir -p {params.output_dir:q}
-        exec_annotation -c {input.config:q} -f detail-tsv \
+        work_dir=$(mktemp -d {params.output_dir:q}/.kofam.XXXXXX)
+        trap 'rm -rf -- "$work_dir"' EXIT
+        exec_annotation --tmp-dir "$work_dir" -c {input.config:q} -f detail-tsv \
             --cpu {threads} -o {output:q} {input.protein:q} \
             > {log:q} 2>&1
         test -s {output:q}

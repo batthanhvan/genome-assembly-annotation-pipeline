@@ -33,7 +33,24 @@ rule polca:
         ln -s -- "$assembly" "$work_dir/$assembly_name"
         (
             cd "$work_dir"
-            polca.sh -a "$assembly_name" -r {params.reads:q} -t {threads}
+            run_polca() {{
+                polca.sh -a "$assembly_name" -r {params.reads:q} -t {threads}
+            }}
+            if ! run_polca; then
+                # Some POLCA versions stop merging header-only FreeBayes batches.
+                test -s "$assembly_name.batches"
+                test ! -e "$assembly_name.vcf"
+                batches=$(awk '{{print $1}}' "$assembly_name.batches" | sort -nu)
+                for batch in $batches; do
+                    vcf="$assembly_name.vc/$batch.vcf"
+                    test -f "$assembly_name.vc/$batch.vc.success"
+                    awk '/^##fileformat=VCF/ {{fmt=1}} /^#CHROM\t/ {{hdr=1}}
+                         !/^#/ {{variants=1}} END {{exit !(fmt && hdr && !variants)}}' "$vcf"
+                done
+                cp -- "$assembly_name.vc/1.vcf" "$assembly_name.vcf"
+                touch "$assembly_name.vc.success"
+                run_polca
+            fi
             if [ ! -s "$assembly_name.PolcaCorrected.fa" ]; then
                 echo "POLCA did not produce a non-empty corrected FASTA." >&2
                 exit 1
