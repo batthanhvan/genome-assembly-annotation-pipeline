@@ -1,11 +1,19 @@
-# Snakemake 8+ SLURM profile.
-# Adjust account/partition and resource defaults for the local cluster.
+# Snakemake 8+ SLURM profile (requires snakemake-executor-plugin-slurm).
+# Usage: snakemake --profile profiles/slurm --configfile <config>.yaml
+# Each rule is submitted as its own SLURM job; failed jobs are retried twice and
+# incomplete outputs are rerun on restart. Adjust account/partition and the
+# per-rule resources below for the local cluster. Values are sized for a
+# ~3 Gb mammalian genome; runtime is in minutes.
 executor: slurm
 jobs: 50
 latency-wait: 60
-restart-times: 2
+retries: 2
 rerun-incomplete: true
 printshellcmds: true
+# Activate the per-rule Conda environments (envs/assembly, qc, annotation).
+# GALBA and (optionally) BUSCO call `singularity exec` themselves.
+software-deployment-method:
+  - conda
 
 default-resources:
   slurm_account: null
@@ -13,3 +21,59 @@ default-resources:
   mem_mb: 8000
   runtime: 120
   tmpdir: /tmp
+
+set-resources:
+  raw_fastqc:
+    mem_mb: 16000
+    runtime: 720
+  raw_nanoplot:
+    mem_mb: 32000
+    runtime: 720
+  jellyfish_count:
+    mem_mb: 64000
+    runtime: 1440
+  jellyfish_histo:
+    mem_mb: 32000
+    runtime: 240
+  genomescope:
+    mem_mb: 8000
+    runtime: 60
+  hifiasm:
+    mem_mb: 256000
+    runtime: 4320
+  polca:
+    mem_mb: 128000
+    runtime: 4320
+  purge_dups:
+    mem_mb: 64000
+    runtime: 1440
+  ragtag:
+    mem_mb: 64000
+    runtime: 1440
+  assembly_quast:
+    mem_mb: 32000
+    runtime: 720
+  assembly_busco:
+    mem_mb: 64000
+    runtime: 2880
+  annotation_softmask:
+    mem_mb: 64000
+    runtime: 14400
+  annotation_hardmask:
+    mem_mb: 64000
+    runtime: 14400
+  annotation_galba:
+    mem_mb: 128000
+    runtime: 10080
+  annotation_diamond_swissprot:
+    mem_mb: 32000
+    runtime: 720
+  annotation_diamond_nr:
+    mem_mb: 128000
+    runtime: 4320
+  annotation_eggnog:
+    mem_mb: 64000
+    runtime: 2880
+  annotation_kofam:
+    mem_mb: 32000
+    runtime: 2880

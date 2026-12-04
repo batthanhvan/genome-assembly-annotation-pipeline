@@ -23,18 +23,21 @@ POLCA_OUTPUT_DIR = HIFIASM_OUTPUT_DIR / "polca"
 PURGE_OUTPUT_DIR = POLCA_OUTPUT_DIR / "purge_dups"
 THREADS = int(config["threads"])
 
-# Jellyfish and GenomeScope are temporarily disabled.
-# GENOME_SIZE_CONFIG = config.get("genome_size_estimate", {})
-# GENOME_SIZE_K = int(GENOME_SIZE_CONFIG.get("k", 21))
-# GENOME_SIZE_TABLE = int(GENOME_SIZE_CONFIG.get("jellyfish_size", 1000000000))
-# GENOME_SIZE_OUTPUT_DIR = ASSEMBLY_OUTPUT_DIR
-# JELLYFISH_OUTPUT_DIR = GENOME_SIZE_OUTPUT_DIR / "jellyfish"
-# JELLYFISH_COUNT_OUTPUT_DIR = JELLYFISH_OUTPUT_DIR
-# JELLYFISH_HISTO_OUTPUT_DIR = JELLYFISH_OUTPUT_DIR
-# GENOMESCOPE_OUTPUT_DIR = JELLYFISH_HISTO_OUTPUT_DIR / "genomescope"
-# GENOME_SIZE_JF = JELLYFISH_COUNT_OUTPUT_DIR / f"{SAMPLE}.k{GENOME_SIZE_K}.jf"
-# GENOME_SIZE_HISTO = JELLYFISH_HISTO_OUTPUT_DIR / f"{SAMPLE}.k{GENOME_SIZE_K}.histo"
-# GENOMESCOPE_SUMMARY = GENOMESCOPE_OUTPUT_DIR / "summary.txt"
+# Genome size estimation from short-read k-mer spectra (Jellyfish + GenomeScope).
+# "k" accepts one value or a list, e.g. [21, 31], to compare k-mer sizes.
+GENOME_SIZE_CONFIG = config.get("genome_size_estimate") or {}
+GENOME_SIZE_ENABLED = bool(GENOME_SIZE_CONFIG.get("enabled", False))
+GENOME_SIZE_KS = GENOME_SIZE_CONFIG.get("k", 21)
+if not isinstance(GENOME_SIZE_KS, list):
+    GENOME_SIZE_KS = [GENOME_SIZE_KS]
+GENOME_SIZE_KS = [int(k) for k in GENOME_SIZE_KS]
+GENOME_SIZE_TABLE = int(GENOME_SIZE_CONFIG.get("jellyfish_size", 1000000000))
+GENOME_SIZE_PLOIDY = int(GENOME_SIZE_CONFIG.get("ploidy", 2))
+GENOME_SIZE_OUTPUT_DIR = ASSEMBLY_OUTPUT_DIR / "genome_size" / "k_{k}"
+GENOME_SIZE_JF = GENOME_SIZE_OUTPUT_DIR / f"{SAMPLE}.k{{k}}.jf"
+GENOME_SIZE_HISTO = GENOME_SIZE_OUTPUT_DIR / f"{SAMPLE}.k{{k}}.histo"
+GENOMESCOPE_SUMMARY = GENOME_SIZE_OUTPUT_DIR / "genomescope" / "summary.txt"
+GENOME_SIZE_OUTPUTS = expand(GENOMESCOPE_SUMMARY, k=GENOME_SIZE_KS)
 
 if not isinstance(LONG_READS, list) or not LONG_READS:
     raise ValueError("'long_reads' must be a non-empty list in config.yaml")
@@ -42,12 +45,12 @@ if not isinstance(config["short_reads"], dict):
     raise ValueError("'short_reads' must contain 'r1' and 'r2'")
 if THREADS < 1:
     raise ValueError("'threads' must be greater than zero")
-# if GENOME_SIZE_K < 1:
-#     raise ValueError("'genome_size_estimate.k' must be greater than zero")
-# if GENOME_SIZE_TABLE < 1:
-#     raise ValueError(
-#         "'genome_size_estimate.jellyfish_size' must be greater than zero"
-#     )
+if not GENOME_SIZE_KS or any(k < 1 for k in GENOME_SIZE_KS):
+    raise ValueError("'genome_size_estimate.k' must contain positive integers")
+if GENOME_SIZE_TABLE < 1:
+    raise ValueError(
+        "'genome_size_estimate.jellyfish_size' must be greater than zero"
+    )
 
 LONG_READS = [str(Path(read).expanduser()) for read in LONG_READS]
 SHORT_READS = {
@@ -133,6 +136,11 @@ if QC_ENABLED and not QC_BUSCO_LINEAGE:
     raise ValueError("'qc.busco_lineage' is required when qc.enabled is true")
 if "/" in QC_BUSCO_LINEAGE:
     QC_BUSCO_LINEAGE = str(Path(QC_BUSCO_LINEAGE).expanduser().absolute())
+    if validate_inputs and QC_ENABLED and not Path(QC_BUSCO_LINEAGE).is_dir():
+        raise ValueError(f"BUSCO lineage directory not found: {QC_BUSCO_LINEAGE}")
+QC_BUSCO_SIF = QC_CONFIG.get("busco_sif")
+if validate_inputs and QC_ENABLED and QC_BUSCO_SIF and not Path(QC_BUSCO_SIF).expanduser().is_file():
+    raise ValueError(f"BUSCO SIF not found: {QC_BUSCO_SIF}")
 
 QC_ASSEMBLIES_BY_DIR = {
     str(assembly.parent.relative_to(QC_ROOT)): assembly
@@ -202,7 +210,10 @@ ANNOTATION_FUNCTIONAL_CONFIG = ANNOTATION_CONFIG.get("functional", {})
 ANNOTATION_FUNCTIONAL_ENABLED = bool(
     ANNOTATION_FUNCTIONAL_CONFIG.get("enabled", False)
 )
-ANNOTATION_NR_ENABLED = ANNOTATION_FUNCTIONAL_CONFIG.get("diamond_nr_enabled", True)
+# NCBI NR is optional; the default functional sources are Swiss-Prot, eggNOG and KOfam.
+ANNOTATION_NR_ENABLED = bool(
+    ANNOTATION_FUNCTIONAL_CONFIG.get("diamond_nr_enabled", False)
+)
 ANNOTATION_NR_DB = (
     str(Path(ANNOTATION_FUNCTIONAL_CONFIG["nr_db"]).expanduser())
     if ANNOTATION_FUNCTIONAL_CONFIG.get("nr_db")
@@ -298,7 +309,8 @@ if RAGTAG_ENABLED:
 ANNOTATION_MASKED_FASTAS = [
     ANNOTATION_ROOT / assembly / f"{SAMPLE}.{assembly}.{mask}masked.fa"
     for assembly in ANNOTATION_ASSEMBLIES
-    for mask in (("soft", "hard") if ANNOTATION_CONFIG.get("hardmask_enabled", True) else ("soft",))
+    # Gene prediction uses the soft-masked FASTA; hard-masking is opt-in.
+    for mask in (("soft", "hard") if ANNOTATION_CONFIG.get("hardmask_enabled", False) else ("soft",))
 ]
 ANNOTATION_GALBA_GFF3 = ANNOTATION_ROOT / "{assembly}" / "galba" / "galba.gff3"
 ANNOTATION_GALBA_PROTEIN = (
@@ -324,7 +336,7 @@ rule all:
     input:
         RAW_FASTQC_OUTPUTS
         + [RAW_NANOPLOT_STATS, PURGED_FASTA]
-        # + [GENOMESCOPE_SUMMARY]
+        + (GENOME_SIZE_OUTPUTS if GENOME_SIZE_ENABLED else [])
         + ([RAGTAG_SCAFFOLDED_FASTA] if RAGTAG_ENABLED else [])
         + (QC_OUTPUTS if QC_ENABLED else [])
         # + (QC_MERQURY_OUTPUTS if QC_ENABLED else [])
@@ -337,9 +349,13 @@ rule all:
         )
 
 
+wildcard_constraints:
+    k=r"\d+",
+
+
 # Keep assembly stages separated by tool and processing phase.
 include: "rules/assembly/raw_qc.smk"
-# include: "rules/assembly/genome_size.smk"
+include: "rules/assembly/genome_size.smk"
 include: "rules/assembly/hifiasm.smk"
 include: "rules/assembly/polca.smk"
 include: "rules/assembly/purge_dups.smk"

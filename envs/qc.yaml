@@ -10,3 +10,5 @@ dependencies:
   - quast
   - setuptools  # Provides distutils for QUAST on Python 3.12+.
   - busco
+  - kmer-jellyfish
+  - genomescope2

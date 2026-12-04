@@ -4,7 +4,9 @@ channels:
   - bioconda
   - nodefaults
 dependencies:
-  - snakemake
-  - python=3.10
+  # Snakemake 8+ (Python >= 3.11) is needed for the SLURM executor plugin.
+  - python>=3.11
+  - snakemake>=8
+  - snakemake-executor-plugin-slurm
   - pandas
   - seaborn

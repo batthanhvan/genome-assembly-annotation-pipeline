@@ -8,16 +8,22 @@ FROM mambaorg/micromamba:2.6.1
 COPY --chown=$MAMBA_USER:$MAMBA_USER \
     environment.yaml envs/assembly.yaml envs/qc.yaml envs/annotation.yaml /tmp/workflow-envs/
 
+# Tools from the three stage environments (assembly, QC, annotation) share one
+# env pinned to Python 3.10; Snakemake 8+ needs Python >= 3.11, so it lives in
+# its own env. Tool binaries come first on PATH; the snakemake entry point uses
+# its own interpreter through its shebang.
 RUN micromamba create --yes \
         --name genome-assembly \
-        --file /tmp/workflow-envs/environment.yaml \
         --file /tmp/workflow-envs/assembly.yaml \
         --file /tmp/workflow-envs/qc.yaml \
         --file /tmp/workflow-envs/annotation.yaml \
+    && micromamba create --yes \
+        --name snakemake-core \
+        --file /tmp/workflow-envs/environment.yaml \
     && micromamba clean --all --yes \
     && rm -r /tmp/workflow-envs
 
-ENV PATH=/opt/conda/envs/genome-assembly/bin:$PATH
+ENV PATH=/opt/conda/envs/genome-assembly/bin:/opt/conda/envs/snakemake-core/bin:$PATH
 
 WORKDIR /workspace
 ENTRYPOINT ["snakemake"]

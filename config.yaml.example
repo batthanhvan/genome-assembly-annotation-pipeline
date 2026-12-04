@@ -14,9 +14,12 @@ short_reads:
 output_dir: /absolute/path/to/results/sample_01
 threads: 36
 
-# genome_size_estimate:
-#   k: 21
-#   jellyfish_size: 1000000000
+# Genome size from short-read k-mer spectra (Jellyfish + GenomeScope 2).
+genome_size_estimate:
+  enabled: false
+  k: [21, 31]
+  jellyfish_size: 1000000000
+  ploidy: 2
 
 purge_dups:
   minimap2_preset: map-hifi
