@@ -5,7 +5,7 @@ channels:
   - nodefaults
 dependencies:
   # Snakemake 8+ (Python >= 3.11) is needed for the SLURM executor plugin.
-  - python>=3.11
+  - python=3.11
   - snakemake>=8
   - snakemake-executor-plugin-slurm
   - pandas

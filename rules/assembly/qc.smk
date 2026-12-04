@@ -103,6 +103,25 @@ rule assembly_busco:
             else []
         ),
         busco_mode=QC_CONFIG.get("busco_mode", "genome"),
+        # Gene predictor for eukaryote genome mode, as in the original
+        # quast_busco_cmd.sh (default miniprot); set null to use BUSCO's default.
+        pipeline_arg=(
+            f"--{QC_CONFIG.get('busco_pipeline', 'miniprot')}"
+            if QC_CONFIG.get("busco_mode", "genome") == "genome"
+            and QC_CONFIG.get("busco_pipeline", "miniprot")
+            else ""
+        ),
+        # The container only sees bound paths: bind the assembly and output dirs.
+        data_bind=lambda wildcards, input: [
+            arg
+            for directory in sorted(
+                {
+                    str(Path(input.assembly).resolve().parent),
+                    str((QC_ROOT / Path(wildcards.busco_run).parent).resolve()),
+                }
+            )
+            for arg in ("--bind", f"{directory}:{directory}")
+        ],
         busco_sif=QC_CONFIG.get("busco_sif") or "",
     log:
         LOG_DIR / "{busco_run}.log"
@@ -113,15 +132,16 @@ rule assembly_busco:
         mkdir -p "$(dirname {log:q})"
         mkdir -p {params.busco_dir:q}
         if [ -n "{params.busco_sif}" ]; then
-            singularity exec {params.lineage_bind:q} {params.busco_sif:q} busco \
+            singularity exec {params.lineage_bind:q} {params.data_bind:q} \
+                {params.busco_sif:q} busco \
                 -i {input.assembly:q} -l {params.busco_lineage:q} \
                 -o {params.busco_name:q} -m {params.busco_mode:q} \
-                --offline -f --cpu {threads} \
+                {params.pipeline_arg} --offline -f --cpu {threads} \
                 --out_path {params.busco_dir:q} > {log:q} 2>&1
         else
             busco -i {input.assembly:q} -l {params.busco_lineage:q} \
                 -o {params.busco_name:q} -m {params.busco_mode:q} \
-                --offline -f --cpu {threads} \
+                {params.pipeline_arg} --offline -f --cpu {threads} \
                 --out_path {params.busco_dir:q} > {log:q} 2>&1
         fi
         test -s {output.summary:q}

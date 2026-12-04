@@ -320,6 +320,9 @@ ANNOTATION_GALBA_OUTPUTS = expand(
     [ANNOTATION_GALBA_GFF3, ANNOTATION_GALBA_PROTEIN],
     assembly=list(ANNOTATION_ASSEMBLIES),
 )
+ANNOTATION_GENE_SUMMARY = (
+    ANNOTATION_ROOT / "{assembly}" / "functional" / "annotation_gene_summary" / "summary.csv"
+)
 ANNOTATION_FUNCTIONAL_OUTPUTS = [
     ANNOTATION_ROOT / assembly / "functional" / filename
     for assembly in ANNOTATION_ASSEMBLIES
@@ -328,6 +331,7 @@ ANNOTATION_FUNCTIONAL_OUTPUTS = [
         "diamond.swissprot.tsv",
         "eggnog.emapper.annotations",
         "kofam.detail.tsv",
+        "annotation_gene_summary/summary.csv",
     )
 ]
 

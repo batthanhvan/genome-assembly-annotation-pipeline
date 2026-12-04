@@ -33,6 +33,7 @@ qc:
   enabled: false
   busco_lineage: rodentia_odb12
   busco_mode: genome
+  busco_pipeline: miniprot  # genome mode gene predictor: miniprot | metaeuk | augustus
   busco_sif: null
   est_ref_size: 0
   # merqury:

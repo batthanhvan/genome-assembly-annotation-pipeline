@@ -52,4 +52,11 @@ rule raw_nanoplot:
             --loglength --percentqual --N50 --dpi 300 \
             > {log:q} 2>&1
         test -s {output.stats:q}
+        # Same layout as the original nanoplot_cmd.sh: figures in pdf/ and png/.
+        (
+            cd {params.output_dir:q}
+            mkdir -p pdf png
+            mv -f -- *.pdf pdf/
+            mv -f -- *.png png/
+        )
         """

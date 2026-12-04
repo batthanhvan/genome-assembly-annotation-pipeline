@@ -6,6 +6,9 @@ PacBio HiFi và Illumina → hifiasm → POLCA → purge_dups; RagTag, QC và ch
 hệ gen có thể bật trong cấu hình. Ước lượng kích thước hệ gen bằng Jellyfish
 và GenomeScope 2 (`genome_size_estimate.enabled`, hỗ trợ nhiều giá trị `k`)
 cũng là nhánh tùy chọn. Hard-mask và tìm kiếm DIAMOND NR mặc định tắt.
+Khi bật chú giải chức năng, workflow đếm số gen có chú giải từ Swiss-Prot,
+eggNOG và KOfam bằng [count_annotation_genes.py](scripts/count_annotation_genes.py)
+(`functional/annotation_gene_summary/summary.csv`).
 
 ## Chạy workflow
 
@@ -18,6 +21,19 @@ cp config.yaml.example config.local.yaml
 bash run.sh --setup-envs  # chạy một lần để chuẩn bị môi trường
 CORES=16 bash run.sh config.local.yaml
 ```
+
+Sau khi sửa `environment.yaml` hoặc `envs/*.yaml`, xóa môi trường cũ và cài lại
+bằng [reinstall_envs.sh](reinstall_envs.sh). Mặc định script xóa các môi trường
+rule không còn khớp với `envs/*.yaml` cùng môi trường `snakemake-core`, rồi gọi
+`run.sh --setup-envs`:
+
+```bash
+bash reinstall_envs.sh --dry-run  # xem trước những gì sẽ bị xóa
+bash reinstall_envs.sh            # xóa và cài lại (hỏi xác nhận)
+bash reinstall_envs.sh --all      # cài lại toàn bộ môi trường rule
+```
+
+Thêm `--keep-core` để giữ `snakemake-core`, `--yes` để bỏ bước xác nhận.
 
 ## Chạy trên cụm Slurm
 

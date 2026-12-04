@@ -9,9 +9,9 @@ COPY --chown=$MAMBA_USER:$MAMBA_USER \
     environment.yaml envs/assembly.yaml envs/qc.yaml envs/annotation.yaml /tmp/workflow-envs/
 
 # Tools from the three stage environments (assembly, QC, annotation) share one
-# env pinned to Python 3.10; Snakemake 8+ needs Python >= 3.11, so it lives in
-# its own env. Tool binaries come first on PATH; the snakemake entry point uses
-# its own interpreter through its shebang.
+# env; Snakemake and its SLURM plugin live in their own env so the two package
+# sets are solved independently. Tool binaries come first on PATH; the
+# snakemake entry point uses its own interpreter through its shebang.
 RUN micromamba create --yes \
         --name genome-assembly \
         --file /tmp/workflow-envs/assembly.yaml \
